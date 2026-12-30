@@ -1,0 +1,38 @@
+name: Build HYM AI APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack HYM AI Source
+        run: |
+          ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
+          if [ -n "$ZIP_FILE" ] && [ ! -f "settings.gradle.kts" ]; then
+            unzip -o "$ZIP_FILE"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk HYM-AI-v1.0.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HYM-AI-v1.0-APK
+          path: HYM-AI-v1.0.apk
