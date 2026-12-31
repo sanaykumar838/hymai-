@@ -10,11 +10,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unpack HYM AI Source
+      - name: Unpack Signing Key & App Source
         run: |
-          ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
-          if [ -n "$ZIP_FILE" ] && [ ! -f "settings.gradle.kts" ]; then
-            unzip -o "$ZIP_FILE"
+          if [ -n "${{ secrets.HYM_KEYSTORE_B64 }}" ]; then
+            echo "${{ secrets.HYM_KEYSTORE_B64 }}" | base64 -d > hym-signing-key.jks
+          elif [ -f "hym-signing-key.zip" ]; then
+            unzip -o hym-signing-key.zip
+          fi
+          APP_ZIP=$(find . -maxdepth 1 -name '*.zip' ! -name 'hym-signing-key.zip' | sort | tail -n 1)
+          if [ -n "$APP_ZIP" ]; then
+            echo "Unpacking $APP_ZIP"
+            unzip -o "$APP_ZIP"
+          else
+            echo "No app source zip found!"
+            exit 1
           fi
 
       - uses: actions/setup-java@v4
@@ -26,13 +35,13 @@ jobs:
         with:
           gradle-version: 8.7
 
-      - name: Build Debug APK
+      - name: Build Signed APK
         run: gradle assembleDebug --no-daemon
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk HYM-AI-v1.0.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk HYM-AI-v2.0.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: HYM-AI-v1.0-APK
-          path: HYM-AI-v1.0.apk
+          name: HYM-AI-v2.0-APK
+          path: HYM-AI-v2.0.apk
